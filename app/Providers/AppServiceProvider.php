@@ -11,6 +11,7 @@ use App\Domains\ReportCard\Observers\ReportCardWaliContentObserver;
 use App\View\Composers\AcademicPeriodContextComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,5 +36,10 @@ class AppServiceProvider extends ServiceProvider
             ['components.it-support-layout', 'layouts.app'],
             AcademicPeriodContextComposer::class
         );
+    
+        if ($this->app->environment('production') || request()->header('x-forwarded-proto') === 'https') {
+            URL::forceScheme('https');
+        };
     }
+    
 }
