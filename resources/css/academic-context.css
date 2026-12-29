@@ -1,0 +1,91 @@
+.academic-period-indicator {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    gap: 1rem;
+}
+
+.academic-period-icon {
+    display: flex;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex: 0 0 1.4rem;
+    align-items: center;
+    justify-content: center;
+    color: #2f5d8c;
+}
+
+.academic-period-icon svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.academic-period-value-group {
+    display: flex;
+    min-width: 5rem;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.academic-period-label {
+    color: #64748b;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    line-height: 1rem;
+    text-transform: uppercase;
+}
+
+.academic-period-value {
+    color: #1e3a5f;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+}
+
+.academic-period-divider {
+    width: 1px;
+    height: 2rem;
+    background: #dbe5f1;
+}
+
+.academic-period-note {
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .academic-period-indicator {
+        gap: 0.55rem;
+    }
+
+    .academic-period-icon {
+        width: 1.2rem;
+        height: 1.2rem;
+        flex-basis: 1.2rem;
+    }
+
+    .academic-period-icon svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .academic-period-value-group {
+        min-width: 0;
+    }
+
+    .academic-period-value {
+        font-size: 0.75rem;
+    }
+
+    .academic-period-note {
+        display: none;
+    }
+}
