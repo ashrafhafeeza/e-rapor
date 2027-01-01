@@ -48,6 +48,7 @@ class RolePermissionSeederTest extends TestCase
             ],
             'Yayasan' => [
                 'dashboard.view',
+                'schools.view',
                 'teachers.view',
                 'students.view',
                 'grades.view',

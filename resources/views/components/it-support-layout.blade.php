@@ -15,13 +15,15 @@
         && ! $user->hasRole('Guru Mapel');
     $panelTitle = $user->hasRole('IT Support Yayasan')
         ? 'IT Support'
-        : ($user->hasRole('Admin Jenjang')
-            ? 'Admin Jenjang'
-            : ($isWakaPanel
-                ? 'Waka Kurikulum'
-                : ($isGuruMapelPanel
-                    ? 'Guru Mapel'
-                    : ($isWaliKelasPanel ? 'Wali Kelas' : ($user->hasRole('Kepsek') ? 'Kepala Sekolah' : 'IT Support')))));
+        : ($user->hasRole('Yayasan')
+            ? 'Yayasan'
+            : ($user->hasRole('Admin Jenjang')
+                ? 'Admin Jenjang'
+                : ($isWakaPanel
+                    ? 'Waka Kurikulum'
+                    : ($isGuruMapelPanel
+                        ? 'Guru Mapel'
+                        : ($isWaliKelasPanel ? 'Wali Kelas' : ($user->hasRole('Kepsek') ? 'Kepala Sekolah' : 'IT Support'))))));
     $usersRoute = $user->hasRole('Admin Jenjang') ? 'jenjang.users.index' : 'users.index';
     $rolesRoute = $user->hasRole('Admin Jenjang') ? 'jenjang.roles.index' : 'roles.index';
     $wakaNavigationGroups = [

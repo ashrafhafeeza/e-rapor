@@ -5,6 +5,8 @@ namespace App\Domains\Administration\Services;
 use App\Domains\Administration\Models\Jenjang;
 use App\Domains\Authentication\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -91,6 +93,21 @@ class DashboardService
     }
 
     /**
+     * @return array<string, array{label: string, value: int|null, status: 'available'|'unavailable'|'restricted', description: string}>
+     */
+    public function yayasanStatistics(User $user): array
+    {
+        return [
+            'schools' => $this->metric($user, 'schools.view', 'Sekolah', 'sekolah'),
+            'teachers' => $this->metric($user, 'teachers.view', 'Guru', 'guru'),
+            'students' => $this->metric($user, 'students.view', 'Siswa', 'siswa'),
+            'grades' => $this->metric($user, 'grades.view', 'Nilai tersimpan', 'nilai'),
+            'report_cards' => $this->metric($user, 'report-cards.view', 'Rapor', 'rapor'),
+            'published_erapor' => $this->publishedEraporMetric($user),
+        ];
+    }
+
+    /**
      * @return array{label: string, value: int|null, status: 'available'|'unavailable'|'restricted', description: string}
      */
     private function metric(User $user, string $permission, string $label, string $table): array
@@ -124,6 +141,71 @@ class DashboardService
             'value' => $value,
             'status' => 'available',
             'description' => 'Dihitung dari database aktif.',
+        ];
+    }
+
+    /**
+     * @return array{label: string, value: int|null, status: 'available'|'unavailable'|'restricted', description: string}
+     */
+    private function publishedEraporMetric(User $user): array
+    {
+        $label = 'e-Rapor terbit';
+
+        if (! $user->can('report-cards.view')) {
+            return [
+                'label' => $label,
+                'value' => null,
+                'status' => 'restricted',
+                'description' => 'Akses untuk melihat data ini tidak tersedia.',
+            ];
+        }
+
+        $tables = [
+            'rapor',
+            'rapor_signature_awal',
+            'rapor_persetujuan_kepsek',
+            'rapor_penerbitan_erapor',
+        ];
+
+        foreach ($tables as $table) {
+            if (! Schema::hasTable($table)) {
+                return [
+                    'label' => $label,
+                    'value' => null,
+                    'status' => 'unavailable',
+                    'description' => 'Belum tersedia pada database aktif.',
+                ];
+            }
+        }
+
+        $value = DB::table('rapor')
+            ->join('rapor_persetujuan_kepsek as approvals', function (JoinClause $join): void {
+                $join->on('approvals.rapor_id', '=', 'rapor.id')
+                    ->on('approvals.content_hash', '=', 'rapor.content_hash')
+                    ->whereNull('approvals.revoked_at');
+            })
+            ->join(
+                'rapor_penerbitan_erapor as publications',
+                'publications.persetujuan_kepsek_id',
+                '=',
+                'approvals.id'
+            )
+            ->where('rapor.status', 'verified_by_wakakur')
+            ->whereNotNull('rapor.content_hash')
+            ->whereExists(function (QueryBuilder $query): void {
+                $query->selectRaw('1')
+                    ->from('rapor_signature_awal')
+                    ->whereColumn('rapor_signature_awal.rapor_id', 'rapor.id')
+                    ->whereNull('rapor_signature_awal.revoked_at');
+            })
+            ->distinct()
+            ->count('rapor.id');
+
+        return [
+            'label' => $label,
+            'value' => $value,
+            'status' => 'available',
+            'description' => 'Rapor dengan validasi dan penerbitan yang masih berlaku.',
         ];
     }
 

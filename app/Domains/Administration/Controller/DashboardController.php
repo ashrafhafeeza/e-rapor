@@ -31,6 +31,13 @@ class DashboardController extends Controller
             ]);
         }
 
+        if ($user->hasRole('Yayasan')) {
+            return view('Administration.yayasan.dashboard', [
+                'user' => $user,
+                'statistics' => $dashboardService->yayasanStatistics($user),
+            ]);
+        }
+
         if ($user->hasRole('Admin Jenjang')) {
             $overview = $dashboardService->jenjangOverview($user);
 

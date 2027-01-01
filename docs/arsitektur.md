@@ -26,7 +26,7 @@ Folder domain adalah batas organisasi kode, bukan bukti bahwa fitur telah tersed
 | Domain | Status saat ini | Dasar penetapan |
 |---|---|---|
 | Authentication | `active` | `Authentication/Routes/web.php` dimuat melalui `routes/auth.php`; route Breeze menangani login, logout, reset password, dan penggantian password pertama kali. Controller masih berada di `app/Http/Controllers/Auth`. |
-| Administration | `active` | Dashboard IT Support dan Admin Jenjang, CRUD jabatan dan jenjang, serta penetapan lingkup pengguna `user_jenjang` tersedia. Dashboard Admin Jenjang dibatasi oleh penugasan aktif; CRUD master data Administration lainnya belum diimplementasikan. |
+| Administration | `active` | Dashboard IT Support, Yayasan, dan Admin Jenjang, CRUD data master, serta penetapan lingkup pengguna `user_jenjang` tersedia. Dashboard Yayasan menyajikan statistik agregat lintas sekolah dengan akses baca sesuai permission; Dashboard Admin Jenjang dibatasi oleh penugasan aktif. |
 | Assignment | `active` | Route `Assignment/Routes/web.php` didaftarkan dari `routes/web.php`; Waka Kurikulum dapat mengelola penugasan Guru Mapel dan Wali Kelas dengan permission `assignments.manage` serta pembatasan jenjang. |
 | Assessment | `planned` | Folder dan file route kerangka tersedia, tetapi belum ada route Assessment yang didaftarkan. |
 | Attendance | `planned` | Folder dan file route kerangka tersedia, tetapi belum ada route Attendance yang didaftarkan. |

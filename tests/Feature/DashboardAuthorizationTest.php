@@ -5,15 +5,19 @@ namespace Tests\Feature;
 use App\Domains\Administration\Models\Guru;
 use App\Domains\Administration\Models\Jenjang;
 use App\Domains\Administration\Models\Sekolah;
+use App\Domains\Administration\Models\Siswa;
+use App\Domains\Authentication\Models\Role;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\ReportCard\Concerns\CreatesReportCardWorkflow;
 use Tests\TestCase;
 
 class DashboardAuthorizationTest extends TestCase
 {
+    use CreatesReportCardWorkflow;
     use RefreshDatabase;
 
     public function test_users_with_each_configured_role_can_view_dashboard(): void
@@ -208,7 +212,47 @@ class DashboardAuthorizationTest extends TestCase
             ->assertSee('aria-current="page"', false);
     }
 
-    public function test_other_roles_keep_the_existing_dashboard_without_admin_statistics(): void
+    public function test_yayasan_sees_global_monitoring_statistics_and_dashboard_features(): void
+    {
+        $this->seed([
+            RoleSeeder::class,
+            PermissionSeeder::class,
+            RolePermissionSeeder::class,
+        ]);
+
+        $user = User::factory()->create(['nama' => 'Pengurus Yayasan']);
+        $user->assignRole('Yayasan');
+
+        $firstJenjang = Jenjang::factory()->create();
+        $secondJenjang = Jenjang::factory()->create();
+        $firstSchool = Sekolah::factory()->for($firstJenjang)->create();
+        $secondSchool = Sekolah::factory()->for($secondJenjang)->create();
+        Guru::factory()->for($firstSchool)->create();
+        Siswa::factory()->for($secondSchool)->create();
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertViewIs('Administration.yayasan.dashboard')
+            ->assertViewHas('statistics', fn (array $statistics): bool => $statistics['schools']['value'] === 2
+                && $statistics['teachers']['value'] === 1
+                && $statistics['students']['value'] === 1
+                && $statistics['grades']['value'] === 0
+                && $statistics['report_cards']['value'] === 0
+                && $statistics['published_erapor']['value'] === 0)
+            ->assertSee('Dashboard Yayasan')
+            ->assertSee('Monitoring Dashboard')
+            ->assertSee('Monitoring Data Sekolah')
+            ->assertSee('Monitoring Data Guru')
+            ->assertSee('Monitoring Data Siswa')
+            ->assertSee('Monitoring Nilai')
+            ->assertSee('Monitoring e-Rapor')
+            ->assertSee('Lihat Laporan')
+            ->assertSee(route('sekolah.index'), false)
+            ->assertSee('Pengurus Yayasan');
+    }
+
+    public function test_yayasan_can_view_school_data_across_jenjang_without_edit_permissions(): void
     {
         $this->seed([
             RoleSeeder::class,
@@ -218,13 +262,75 @@ class DashboardAuthorizationTest extends TestCase
 
         $user = User::factory()->create();
         $user->assignRole('Yayasan');
+        $firstJenjang = Jenjang::factory()->create();
+        $secondJenjang = Jenjang::factory()->create();
+        $firstSchool = Sekolah::factory()->for($firstJenjang)->create([
+            'nama_sekolah' => 'Sekolah Yayasan Pertama',
+        ]);
+        $secondSchool = Sekolah::factory()->for($secondJenjang)->create([
+            'nama_sekolah' => 'Sekolah Yayasan Kedua',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('sekolah.index'))
+            ->assertOk()
+            ->assertSee($firstSchool->nama_sekolah)
+            ->assertSee($secondSchool->nama_sekolah)
+            ->assertDontSee('Tambah Sekolah');
+
+        $this->assertTrue($user->can('schools.view'));
+        $this->assertFalse($user->can('schools.create'));
+    }
+
+    public function test_yayasan_dashboard_counts_only_currently_published_erapor(): void
+    {
+        $data = $this->createReportCardWorkflowData();
+        $rapor = $this->validateAndApproveReportCard($data);
+
+        $this->actingAs($data['kepsek'])
+            ->post(route('kepsek.report-cards.publications.store', $rapor))
+            ->assertRedirect(route('kepsek.report-cards.publications.index'));
+
+        $user = User::factory()->create();
+        $user->assignRole('Yayasan');
 
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertViewIs('dashboard')
-            ->assertDontSee('Dashboard IT Support')
-            ->assertDontSee('Total User');
+            ->assertViewHas('statistics', fn (array $statistics): bool => $statistics['grades']['value'] === 1
+                && $statistics['report_cards']['value'] === 1
+                && $statistics['published_erapor']['value'] === 1);
+
+        $data['grade']->detailNilai()->firstOrFail()->update(['nilai' => '91.50']);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('statistics', fn (array $statistics): bool => $statistics['published_erapor']['value'] === 0);
+    }
+
+    public function test_yayasan_dashboard_hides_school_data_without_read_permission(): void
+    {
+        $this->seed([
+            RoleSeeder::class,
+            PermissionSeeder::class,
+            RolePermissionSeeder::class,
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole('Yayasan');
+        Role::findByName('Yayasan', 'web')->revokePermissionTo('schools.view');
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('statistics', fn (array $statistics): bool => $statistics['schools']['value'] === null
+                && $statistics['schools']['status'] === 'restricted')
+            ->assertDontSee(route('sekolah.index'), false);
+
+        $this->actingAs($user)
+            ->get(route('sekolah.index'))
+            ->assertForbidden();
     }
 
     public function test_authenticated_user_without_dashboard_permission_is_forbidden(): void
