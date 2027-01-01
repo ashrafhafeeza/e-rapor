@@ -21,6 +21,7 @@
         <nav class="nav nav-pills gap-2" aria-label="Jenis penugasan">
             <a class="nav-link" href="{{ route('penugasan-guru.index') }}">Guru Mapel</a>
             <a class="nav-link active" href="{{ route('penugasan-wali-kelas.index') }}" aria-current="page">Wali Kelas</a>
+            <a class="nav-link" href="{{ route('penugasan-kepala-sekolah.index') }}">Kepala Sekolah</a>
         </nav>
     </div>
 

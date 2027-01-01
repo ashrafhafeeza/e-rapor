@@ -77,7 +77,7 @@ class WaliKelasReportCardPrintService
                         ->orderByDesc('id'),
                     'persetujuanKepsek' => fn (HasMany $query) => $query
                         ->whereNull('revoked_at')
-                        ->with('approver')
+                        ->with($isEReport ? ['approver', 'penerbitanErapor'] : ['approver'])
                         ->orderByDesc('id'),
                 ])
                 ->where('semester_id', $selectedRombel->semester_id)
@@ -106,10 +106,13 @@ class WaliKelasReportCardPrintService
                         && $rapor->content_hash !== null
                         && hash_equals($rapor->content_hash, $approval->content_hash);
                     $approval = $approvalIsCurrent ? $approval : null;
+                    $publicationIsCurrent = $isEReport
+                        && $approvalIsCurrent
+                        && $approval?->penerbitanErapor !== null;
                     $manualReady = $initialIsCurrent;
                     $qrReady = $manualReady && $waliSignatureIsCurrent && $approvalIsCurrent;
                     $canSign = $isEReport && $manualReady && ! $waliSignatureIsCurrent;
-                    $ready = $isEReport ? $qrReady : $manualReady;
+                    $ready = $isEReport ? $qrReady && $publicationIsCurrent : $manualReady;
                     $status = match (true) {
                         $rapor === null => 'Data rapor belum tersedia',
                         $rapor->status === 'initial_validation_revoked' => 'Validasi Awal perlu diulang',
@@ -117,6 +120,7 @@ class WaliKelasReportCardPrintService
                         ! $initialIsCurrent => 'Validasi Awal Wakakur tidak tersedia',
                         $isEReport && ! $waliSignatureIsCurrent => 'Menunggu tanda tangan QR Wali Kelas',
                         $isEReport && ! $approvalIsCurrent => 'Menunggu persetujuan Kepala Sekolah',
+                        $isEReport && ! $publicationIsCurrent => 'Menunggu penerbitan Kepala Sekolah',
                         $isEReport && ! $qrReady => 'QR tidak sesuai dengan data rapor',
                         default => $isEReport ? 'Siap diunduh' : 'Siap dicetak',
                     };
@@ -213,6 +217,10 @@ class WaliKelasReportCardPrintService
                     $approval === null
                     || ! hash_equals($rapor->content_hash, $approval->content_hash)
                 ) {
+                    return ['not_ready' => true];
+                }
+
+                if (! $approval->penerbitanErapor()->exists()) {
                     return ['not_ready' => true];
                 }
 

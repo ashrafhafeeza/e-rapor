@@ -4,14 +4,15 @@ namespace Tests\Feature\Administration;
 
 use App\Domains\Administration\Models\Jabatan;
 use App\Domains\Administration\Models\Jenjang;
+use App\Domains\Administration\Models\Sekolah;
+use App\Domains\Administration\Models\Semester;
+use App\Domains\Administration\Models\TahunAjaran;
+use App\Domains\Administration\Models\UserJabatan;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class JabatanManagementTest extends TestCase
@@ -210,19 +211,26 @@ class JabatanManagementTest extends TestCase
     public function test_jabatan_assigned_to_a_user_cannot_be_deleted(): void
     {
         $user = $this->userWithPermissions('positions.view', 'positions.delete');
-        $jabatan = Jabatan::factory()->create();
-        Schema::create('user_jabatan', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('jabatan_id');
-        });
-        DB::table('user_jabatan')->insert([
-            'jabatan_id' => $jabatan->id,
-        ]);
+        $jenjang = Jenjang::factory()->create();
+        $jabatan = Jabatan::factory()->for($jenjang)->create();
+        $sekolah = Sekolah::factory()->for($jenjang)->create();
+        $tahunAjaran = TahunAjaran::factory()->for($sekolah)->create();
+        $semester = Semester::factory()->for($tahunAjaran)->create();
+        $assignment = UserJabatan::factory()
+            ->for(User::factory(), 'user')
+            ->for($jabatan, 'jabatan')
+            ->for($sekolah)
+            ->for($semester)
+            ->create();
 
         $response = $this->actingAs($user)->delete(route('jabatan.destroy', $jabatan));
 
         $response->assertSessionHasErrors('jabatan');
         $this->assertDatabaseHas('jabatan', ['id' => $jabatan->id]);
+        $this->assertDatabaseHas('user_jabatan', [
+            'id' => $assignment->getKey(),
+            'jabatan_id' => $jabatan->getKey(),
+        ]);
     }
 
     public function test_admin_jenjang_can_use_same_jabatan_code_without_accessing_another_jenjang(): void

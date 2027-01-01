@@ -1,8 +1,17 @@
 <?php
 
+use App\Domains\Assignment\Controller\KepalaSekolahController;
 use App\Domains\Assignment\Controller\PenugasanGuruController;
 use App\Domains\Assignment\Controller\WaliKelasController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/waka/penugasan-kepala-sekolah', [KepalaSekolahController::class, 'index'])
+    ->middleware('can:assignments.manage')
+    ->name('penugasan-kepala-sekolah.index');
+
+Route::post('/waka/penugasan-kepala-sekolah', [KepalaSekolahController::class, 'store'])
+    ->middleware('can:assignments.manage')
+    ->name('penugasan-kepala-sekolah.store');
 
 Route::get('/waka/penugasan-guru', [PenugasanGuruController::class, 'index'])
     ->middleware('can:assignments.manage')

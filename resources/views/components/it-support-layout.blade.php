@@ -41,6 +41,7 @@
             'items' => [
                 ['label' => 'Penugasan Guru Mapel', 'icon' => 'fa-solid fa-user-check', 'route' => 'penugasan-guru.index', 'active' => 'penugasan-guru.*', 'permission' => 'assignments.manage'],
                 ['label' => 'Penugasan Wali Kelas', 'icon' => 'fa-solid fa-user-group', 'route' => 'penugasan-wali-kelas.index', 'active' => 'penugasan-wali-kelas.*', 'permission' => 'assignments.manage'],
+                ['label' => 'Penugasan Kepala Sekolah', 'icon' => 'fa-solid fa-user-tie', 'route' => 'penugasan-kepala-sekolah.index', 'active' => 'penugasan-kepala-sekolah.*', 'permission' => 'assignments.manage'],
                 ['label' => 'Kategori Mapel', 'icon' => 'fa-solid fa-layer-group', 'route' => 'kategori-mapel.index', 'active' => 'kategori-mapel.*', 'permission' => 'subject-categories.manage'],
                 ['label' => 'Mata Pelajaran', 'icon' => 'fa-solid fa-book-open', 'route' => 'mapel.index', 'active' => 'mapel.*', 'permission' => 'subjects.manage'],
             ],

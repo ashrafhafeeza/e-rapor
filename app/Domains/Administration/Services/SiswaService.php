@@ -2,17 +2,21 @@
 
 namespace App\Domains\Administration\Services;
 
+use App\Domains\Administration\Models\Sekolah;
 use App\Domains\Administration\Models\Siswa;
+use App\Domains\ReportCard\Services\WaliKelasStudentRosterService;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 
 class SiswaService
 {
     public function __construct(
         private JenjangAccessService $jenjangAccess,
-        private PublicImageStorageService $images
+        private PublicImageStorageService $images,
+        private WaliKelasStudentRosterService $waliKelasStudentRoster
     ) {}
 
     /**
@@ -20,11 +24,10 @@ class SiswaService
      */
     public function paginate(array $filters, User $user): LengthAwarePaginator
     {
-        $query = $this->jenjangAccess->scopeQuery(
-            Siswa::query()->with('sekolah'),
-            $user,
-            'sekolah'
-        )->orderBy('nama')->orderBy('id');
+        $query = $this->accessibleStudents($user)
+            ->with('sekolah')
+            ->orderBy('nama')
+            ->orderBy('id');
 
         if (filled($filters['search'] ?? null)) {
             $search = '%'.$filters['search'].'%';
@@ -40,6 +43,28 @@ class SiswaService
         }
 
         return $query->paginate(15)->withQueryString();
+    }
+
+    /**
+     * @return Collection<int, Sekolah>
+     */
+    public function availableSchools(User $user): Collection
+    {
+        $schoolQuery = Sekolah::query()->with('jenjang');
+
+        return match ($this->accessScope($user)) {
+            'all' => $schoolQuery->orderBy('nama_sekolah')->orderBy('id')->get(),
+            'jenjang' => $this->jenjangAccess->availableSchools($user),
+            'wali' => $schoolQuery
+                ->whereIn(
+                    'id',
+                    $this->accessibleStudents($user)->select('siswa.sekolah_id')->distinct()
+                )
+                ->orderBy('nama_sekolah')
+                ->orderBy('id')
+                ->get(),
+            default => new Collection,
+        };
     }
 
     /**
@@ -102,5 +127,37 @@ class SiswaService
         }
 
         return $deleted;
+    }
+
+    /**
+     * @return Builder<Siswa>
+     */
+    private function accessibleStudents(User $user): Builder
+    {
+        $query = Siswa::query();
+
+        return match ($this->accessScope($user)) {
+            'all' => $query,
+            'jenjang' => $this->jenjangAccess->scopeQuery($query, $user, 'sekolah'),
+            'wali' => $this->waliKelasStudentRoster->query($user)->where('siswa.status', 'aktif'),
+            default => $query->whereRaw('1 = 0'),
+        };
+    }
+
+    private function accessScope(User $user): string
+    {
+        if ($user->hasAnyRole(['IT Support Yayasan', 'Yayasan'])) {
+            return 'all';
+        }
+
+        if ($user->hasAnyRole(['Admin Jenjang', 'Waka Kurikulum'])) {
+            return 'jenjang';
+        }
+
+        if ($user->hasRole('Wali Kelas')) {
+            return 'wali';
+        }
+
+        return 'none';
     }
 }

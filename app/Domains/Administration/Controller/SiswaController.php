@@ -3,7 +3,6 @@
 namespace App\Domains\Administration\Controller;
 
 use App\Domains\Administration\Models\Siswa;
-use App\Domains\Administration\Services\JenjangAccessService;
 use App\Domains\Administration\Services\SiswaService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Administration\StoreSiswaRequest;
@@ -17,8 +16,7 @@ class SiswaController extends Controller
 {
     public function index(
         Request $request,
-        SiswaService $siswaService,
-        JenjangAccessService $jenjangAccess
+        SiswaService $siswaService
     ): View {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -29,7 +27,7 @@ class SiswaController extends Controller
         return view('Administration.siswa.index', [
             'user' => $user,
             'siswas' => $siswaService->paginate($filters, $user),
-            'schools' => $jenjangAccess->availableSchools($user),
+            'schools' => $siswaService->availableSchools($user),
             'filters' => $filters,
         ]);
     }

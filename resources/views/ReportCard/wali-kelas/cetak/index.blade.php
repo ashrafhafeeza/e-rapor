@@ -5,7 +5,7 @@
         </h1>
         <p class="small mb-0 text-secondary">
             @if ($eReport)
-                Unduh e-Rapor PDF setelah QR Wali Kelas dan persetujuan Kepala Sekolah aktif.
+                Unduh e-Rapor PDF setelah QR Wali Kelas, persetujuan, dan penerbitan Kepala Sekolah aktif.
             @else
                 Cetak rapor manual setelah Validasi Awal Wakakur. Approval Kepsek tidak diperlukan; ruang tanda tangan dicetak kosong.
             @endif

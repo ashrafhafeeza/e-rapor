@@ -18,6 +18,7 @@
         <nav class="nav nav-pills gap-2" aria-label="Jenis penugasan">
             <a class="nav-link active" href="{{ route('penugasan-guru.index') }}" aria-current="page">Guru Mapel</a>
             <a class="nav-link" href="{{ route('penugasan-wali-kelas.index') }}">Wali Kelas</a>
+            <a class="nav-link" href="{{ route('penugasan-kepala-sekolah.index') }}">Kepala Sekolah</a>
         </nav>
         <button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal" data-bs-target="#teacherAssignmentModal" data-create-trigger>
             <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Tambah Penugasan

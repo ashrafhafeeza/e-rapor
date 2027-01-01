@@ -136,6 +136,10 @@ class WaliKelasReportCardPrintTest extends TestCase
             'signature' => null,
         ]);
 
+        $this->actingAs($data['kepsek'])
+            ->post(route('kepsek.report-cards.publications.store', $data['rapor']))
+            ->assertSessionHas('status', 'e-Rapor berhasil diterbitkan untuk Wali Kelas.');
+
         $this->actingAs($data['wali'])
             ->get(route('wali-kelas.rapor-e.download', $data['member']))
             ->assertOk()
